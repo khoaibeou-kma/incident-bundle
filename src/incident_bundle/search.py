@@ -132,6 +132,8 @@ def search_rows(args, name, sample, window, clients, state):
     path = "/" + ("suricata-*" if name == "suricata" else "zeek-*") + "/_search"
     try:
         reply = request(args.nsm_url, path, "NSM", args.timeout, body=body)
+        if reply.get("_shards", {}).get("total") == 0:
+            raise ValueError("no matching index shards")
         if reply.get("timed_out") or reply.get("_shards", {}).get("failed", 0):
             warning(state, "OpenSearch timed out or reported failed shards. Coverage is partial.")
         result = reply["hits"]

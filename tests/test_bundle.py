@@ -3,8 +3,11 @@ import csv
 import io
 import json
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
@@ -88,6 +91,14 @@ class CaseTests(unittest.TestCase):
             conn_state["excluded"], {"destination.ip mismatch": 1, "outside alert window": 1}
         )
         self.assertIn("dns_answer", [r["kind"] for r in case["correlations"]])
+        reports = [r["fields"] for r in evidence if r["source"] == "ioc_report"]
+        self.assertTrue(
+            any(
+                r["ioc"] == "example.com" and r["mode"] == "demo" and r["verdict"] == "SUSPICIOUS"
+                for r in reports
+            )
+        )
+        self.assertTrue(all(info["invalid"] == 0 for info in case["sources"].values()))
         ids = {r["evidence_id"] for r in evidence}
         for link in case["correlations"]:
             self.assertLessEqual({link["from"], link["to"]}, ids)
@@ -281,3 +292,22 @@ class CaseTests(unittest.TestCase):
         self.build(suricata=self.file("eve.json", json.dumps(eve)))
         self.assertIn("'=2+2", (self.root / "case/timeline.csv").read_text())
         self.assertNotIn("DO_NOT_EXPORT", (self.root / "case/evidence.jsonl").read_text())
+
+    def test_competing_publishers_leave_one_verifiable_bundle(self):
+        out = self.root / "contested"
+        cmd = [sys.executable, "-m", "incident_bundle", "demo", "--out", str(out)]
+        with ThreadPoolExecutor(2) as pool:
+            attempts = [pool.submit(subprocess.run, cmd, capture_output=True) for _ in range(2)]
+        self.assertCountEqual([f.result().returncode for f in attempts], [0, 1])
+        self.run_cli("verify", out)
+        self.assertFalse(list(self.root.glob(".incident-bundle-*")))
+
+    def test_bad_dns_answers_do_not_discard_other_rows(self):
+        dns = {**CONN, "uid": "dns", "query": "example.com"}
+        path = self.file(
+            "dns.log",
+            "\n".join(json.dumps({**dns, "answers": a}) for a in ("wrong shape", ["192.0.2.5"])),
+        )
+        case, _ = self.build(zeek_conn=self.file("conn.log", json.dumps(CONN)), zeek_dns=path)
+        source = case["sources"]["zeek_dns"]
+        self.assertEqual((source["state"], source["invalid"], source["selected"]), ("partial", 1, 1))

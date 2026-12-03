@@ -30,6 +30,17 @@ def cell(value):
     return value
 
 
+def describe_tuple(roles):
+    ends = []
+    for role in ("source", "destination"):
+        host = roles.get(role + ".ip", "missing")
+        port = roles.get(role + ".port")
+        if port is not None:
+            host = f"[{host}]:{port}" if ":" in host else f"{host}:{port}"
+        ends.append(host)
+    return md(" → ".join(ends) + " (" + roles.get("network.transport", "transport unknown") + ")")
+
+
 def summary(case, evidence):
     meta, window = case["alert"], case["window"]
     alert = next(r for r in evidence if r["source"] == "alert")
@@ -53,10 +64,7 @@ def summary(case, evidence):
     if window["fallback_reason"]:
         lines.append(f"- **Detector-time fallback.** {window['fallback_reason']}")
     roles = meta["sample"]
-    lines.append(
-        f"- Sample endpoints {md(roles.get('source.ip', 'missing'))} → "
-        f"{md(roles.get('destination.ip', 'missing'))}."
-    )
+    lines.append(f"- Sample endpoints {describe_tuple(roles)}.")
     lines.extend(["", "## Network links to verify", ""])
     for rec in evidence:
         links = rec.get("links", [])
@@ -69,7 +77,8 @@ def summary(case, evidence):
             if k in ("uid", "query", "answers", "flow_id", "alert.signature_id", "alert.signature")
         )
         lines.append(
-            f"- **{md(rec['source'])}** at {rec['timestamp_utc']} ({rec['evidence_id']}). " + md(details)
+            f"- **{md(rec['source'])}** at {rec['timestamp_utc']} ({rec['evidence_id']}). "
+            f"{describe_tuple(rec['endpoints'])}. " + md(details)
         )
         for link in links:
             lines.append(

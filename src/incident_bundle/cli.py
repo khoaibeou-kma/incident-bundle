@@ -61,8 +61,8 @@ def build_case(args):
         raise ValueError("choose file mode for local NSM inputs, or omit them to search NSM")
     if not 1 <= args.limit <= 10000 or not math.isfinite(args.timeout) or args.timeout <= 0:
         raise ValueError("--limit must be 1..10000 and --timeout must be positive and finite")
-    if not 0 <= args.window_minutes <= 525600:
-        raise ValueError("--window-minutes must be 0..525600")
+    if args.window_minutes < 0:
+        raise ValueError("--window-minutes must be nonnegative")
     try:
         obj, ref = (fetch_alert(args), {}) if live else json_doc(args.alert)
         cid, window, alert = alert_record(obj, ref, args.window_minutes)
