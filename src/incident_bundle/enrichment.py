@@ -24,8 +24,12 @@ def indicator(kind, value):
             raise ValueError("address family differs from IOC type")
     elif kind == "domain":
         value = value.removesuffix(".")
-        if len(value) > 253 or "." not in value or not all(
-            re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", part) for part in value.split(".")
+        if (
+            len(value) > 253
+            or "." not in value
+            or not all(
+                re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", part) for part in value.split(".")
+            )
         ):
             raise ValueError("invalid domain indicator")
     elif kind in ("MD5", "SHA1", "SHA256"):
@@ -85,7 +89,10 @@ def export_fields(row):
     if not isinstance(row, dict) or "ioc" not in row:
         raise ValueError("expected an export row with ioc")
     if row.get("mode") not in ("demo", "live") or row.get("verdict") not in (
-        "CLEAN", "SUSPICIOUS", "MALICIOUS", "UNKNOWN"
+        "CLEAN",
+        "SUSPICIOUS",
+        "MALICIOUS",
+        "UNKNOWN",
     ):
         raise ValueError("invalid mode or verdict")
     providers = {}
@@ -94,8 +101,13 @@ def export_fields(row):
         if not isinstance(provider, dict) or not isinstance(provider.get("status"), str):
             raise ValueError(f"missing {name}.status")
         providers[name] = provider["status"]
-    return {"mode": row["mode"], "verdict": row["verdict"], "verdict_source": "ioc-enricher",
-            "providers": providers, "provider_errors": [k for k,v in providers.items() if v in FAILURES]}
+    return {
+        "mode": row["mode"],
+        "verdict": row["verdict"],
+        "verdict_source": "ioc-enricher",
+        "providers": providers,
+        "provider_errors": [k for k, v in providers.items() if v in FAILURES],
+    }
 
 
 def enrich(evidence, path, state):
@@ -115,7 +127,9 @@ def enrich(evidence, path, state):
                     continue
                 eid = "ioc-" + digest(identity(ref))[:20]
                 if key is None:
-                    fields.update(ioc=None, type=row.get("type") if row.get("type") in KINDS.values() else None)
+                    fields.update(
+                        ioc=None, type=row.get("type") if row.get("type") in KINDS.values() else None
+                    )
                     fields["state"] = "withheld"
                     withheld.append(eid)
                 elif key in refs:
@@ -125,9 +139,16 @@ def enrich(evidence, path, state):
                 else:
                     exclude(state, "IOC not observed in selected evidence", ref)
                     continue
-                evidence.append({"evidence_id": eid, "source": "ioc_report", "event_type": "ioc.export",
-                                 "ref": ref, "fields": fields,
-                                 "observations": sorted(refs[key]) if key else []})
+                evidence.append(
+                    {
+                        "evidence_id": eid,
+                        "source": "ioc_report",
+                        "event_type": "ioc.export",
+                        "ref": ref,
+                        "fields": fields,
+                        "observations": sorted(refs[key]) if key else [],
+                    }
+                )
                 state["selected"] += 1
             if not state["records"]:
                 warning(state, "IOC export is empty.", "empty")
@@ -135,5 +156,13 @@ def enrich(evidence, path, state):
             warning(state, f"Cannot read IOC export: {exc.strerror}", "unavailable")
         except (ValueError, UnicodeError) as exc:
             warning(state, f"Invalid IOC export: {exc}", "invalid")
-    return [{"type": k[0], "ioc": k[1], "observations": sorted(refs[k]), "reports": results[k],
-             "state": "reported" if results[k] else "no_result"} for k in sorted(refs)], withheld
+    return [
+        {
+            "type": k[0],
+            "ioc": k[1],
+            "observations": sorted(refs[k]),
+            "reports": results[k],
+            "state": "reported" if results[k] else "no_result",
+        }
+        for k in sorted(refs)
+    ], withheld

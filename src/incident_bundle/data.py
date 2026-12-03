@@ -20,8 +20,16 @@ EXTRA = {
     "zeek_dns": ("uid", "query", "answers", "qtype_name", "rcode_name"),
     "suricata": ("event_type", "flow_id", "alert.signature_id", "alert.signature"),
 }
-SAMPLE = (*ROLES, "event.action", "event.dataset", "event.outcome", "dns.question.name",
-          "file.hash.md5", "file.hash.sha1", "file.hash.sha256")
+SAMPLE = (
+    *ROLES,
+    "event.action",
+    "event.dataset",
+    "event.outcome",
+    "dns.question.name",
+    "file.hash.md5",
+    "file.hash.sha1",
+    "file.hash.sha256",
+)
 
 
 def field(doc, key):
@@ -47,7 +55,9 @@ def pick(doc, keys, lists=()):
 
 
 def digest(value):
-    encoded = json.dumps(value, sort_keys=True, ensure_ascii=True, separators=(",", ":"), allow_nan=False)
+    encoded = json.dumps(
+        value, sort_keys=True, ensure_ascii=True, separators=(",", ":"), allow_nan=False
+    )
     return hashlib.sha256(encoded.encode()).hexdigest()
 
 
@@ -139,8 +149,10 @@ def reject_constant(token):
 def json_doc(path):
     raw = Path(path).read_text("utf-8-sig")
     start = len(raw) - len(raw.lstrip())
-    return json.loads(raw, parse_constant=reject_constant), {"file": Path(path).name,
-                                                            "line": raw.count("\n", 0, start) + 1}
+    return json.loads(raw, parse_constant=reject_constant), {
+        "file": Path(path).name,
+        "line": raw.count("\n", 0, start) + 1,
+    }
 
 
 def alert_record(obj, ref, minutes):
@@ -169,23 +181,48 @@ def alert_record(obj, ref, minutes):
     case_id = "case-" + digest(identity(ref) if "_index" in ref else doc)[:24]
     fields = pick(sample, SAMPLE)
     fields.update(tuple_fields(sample, {role: role for role in ROLES}))
-    meta = {"rule": pick(rule, ("id", "title", "level", "mitre"), ("mitre",)),
-            "count": count, "representative_sample": count > 1,
-            "detector_timestamp": doc["@timestamp"], **pick(alert, ("fingerprint",)),
-            "sample": fields}
+    meta = {
+        "rule": pick(rule, ("id", "title", "level", "mitre"), ("mitre",)),
+        "count": count,
+        "representative_sample": count > 1,
+        "detector_timestamp": doc["@timestamp"],
+        **pick(alert, ("fingerprint",)),
+        "sample": fields,
+    }
     if "@timestamp" in sample and isinstance(sample["@timestamp"], (str, int, float)):
         meta["sample_timestamp"] = sample["@timestamp"]
-    window = {"minutes_each_side": minutes, "anchor_field": anchor_field, "anchor_utc": utc(anchor),
-              "fallback_reason": fallback, "from_utc": utc(anchor - minutes * 60 * NS),
-              "to_utc": utc(anchor + minutes * 60 * NS)}
-    evidence = {"evidence_id": "siem-" + case_id[5:], "source": "alert", "event_type": "siem.sample",
-                "timestamp_utc": utc(anchor), "timestamp_original": str(raw), "ref": ref, "fields": meta}
+    window = {
+        "minutes_each_side": minutes,
+        "anchor_field": anchor_field,
+        "anchor_utc": utc(anchor),
+        "fallback_reason": fallback,
+        "from_utc": utc(anchor - minutes * 60 * NS),
+        "to_utc": utc(anchor + minutes * 60 * NS),
+    }
+    evidence = {
+        "evidence_id": "siem-" + case_id[5:],
+        "source": "alert",
+        "event_type": "siem.sample",
+        "timestamp_utc": utc(anchor),
+        "timestamp_original": str(raw),
+        "ref": ref,
+        "fields": meta,
+    }
     return case_id, window, evidence
 
 
 def status(origin):
-    return {"origin": origin, "state": "ok", "records": 0, "selected": 0, "invalid": 0,
-            "excluded": Counter(), "exclusion_examples": {}, "warnings": [], "truncated": False}
+    return {
+        "origin": origin,
+        "state": "ok",
+        "records": 0,
+        "selected": 0,
+        "invalid": 0,
+        "excluded": Counter(),
+        "exclusion_examples": {},
+        "warnings": [],
+        "truncated": False,
+    }
 
 
 def warning(source, message, state="partial"):
@@ -209,7 +246,9 @@ def json_lines(path, source):
             source["records"] += 1
             ref = {"file": Path(path).name, "line": line}
             try:
-                obj = json.loads(raw.decode("utf-8-sig"), parse_float=Decimal, parse_constant=reject_constant)
+                obj = json.loads(
+                    raw.decode("utf-8-sig"), parse_float=Decimal, parse_constant=reject_constant
+                )
                 yield unwrap(obj, ref)
             except (ValueError, UnicodeError) as exc:
                 source["invalid"] += 1

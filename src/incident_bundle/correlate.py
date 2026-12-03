@@ -3,13 +3,34 @@
 from collections import defaultdict
 from pathlib import Path
 
-from .data import EXTRA, NS, ROLES, EVE, ZEEK, digest, exclude, identity, ip, pick, stamp, tuple_fields, utc, warning
+from .data import (
+    EVE,
+    EXTRA,
+    NS,
+    ROLES,
+    ZEEK,
+    digest,
+    exclude,
+    identity,
+    ip,
+    pick,
+    stamp,
+    tuple_fields,
+    utc,
+    warning,
+)
 
 
 def event(doc, ref, source):
     mapping = EVE if source == "suricata" else ZEEK
-    time_key = next((key for key in ("@timestamp", "timestamp" if source == "suricata" else "ts")
-                     if doc.get(key) is not None), None)
+    time_key = next(
+        (
+            key
+            for key in ("@timestamp", "timestamp" if source == "suricata" else "ts")
+            if doc.get(key) is not None
+        ),
+        None,
+    )
     if time_key is None:
         raise ValueError("missing event timestamp")
     raw = doc[time_key]
@@ -23,16 +44,24 @@ def event(doc, ref, source):
         if not isinstance(doc.get("event_type"), str) or not doc["event_type"]:
             raise ValueError("missing EVE event_type")
         kind = doc["event_type"]
-    elif doc.get("log_source_file") and Path(str(doc["log_source_file"]).replace("\\","/")).name != (
+    elif doc.get("log_source_file") and Path(str(doc["log_source_file"]).replace("\\", "/")).name != (
         "conn.log" if source == "zeek_conn" else "dns.log"
     ):
         raise ValueError("log_source_file disagrees with input stream")
     elif source == "zeek_dns" and not isinstance(fields.get("query"), str):
         raise ValueError("missing DNS query")
     evidence_id = source + "-" + digest([source, identity(ref)])[:20]
-    return ns, {"source": source, "evidence_id": evidence_id, "event_type": kind, "fields": fields,
-                "timestamp_original": str(raw), "timestamp_field": time_key, "timestamp_utc": utc(ns),
-                "ref": ref, "endpoints": roles}
+    return ns, {
+        "source": source,
+        "evidence_id": evidence_id,
+        "event_type": kind,
+        "fields": fields,
+        "timestamp_original": str(raw),
+        "timestamp_field": time_key,
+        "timestamp_utc": utc(ns),
+        "ref": ref,
+        "endpoints": roles,
+    }
 
 
 def flow_link(record, alert):
@@ -54,9 +83,13 @@ def flow_link(record, alert):
             if roles[role] != sample[role]:
                 return None, f"{role} mismatch"
             matched.append(f"alert.sample.{role} = {mapping[role]}")
-    return {"to": alert["evidence_id"], "kind": "role_match" if len(ips) == 2 else "candidate",
-            "matched": matched, "missing": missing,
-            "basis": "Inside inclusive alert window with matching available tuple fields."}, None
+    return {
+        "to": alert["evidence_id"],
+        "kind": "role_match" if len(ips) == 2 else "candidate",
+        "matched": matched,
+        "missing": missing,
+        "basis": "Inside inclusive alert window with matching available tuple fields.",
+    }, None
 
 
 def dns_links(record, ns, pivots, radius):
@@ -72,15 +105,24 @@ def dns_links(record, ns, pivots, radius):
             continue
         zeek = conn["source"] == "zeek_conn"
         matched = ["id.orig_h = " + ("id.orig_h" if zeek else "src_ip")]
-        kind, basis = "dns_client_time", "Client and time only. Check whether this lookup served the flow."
+        kind, basis = (
+            "dns_client_time",
+            "Client and time only. Check whether this lookup served the flow.",
+        )
         if zeek and fields.get("uid") and fields["uid"] == conn["fields"].get("uid"):
             matched.append("uid = uid")
             kind, basis = "dns_uid", "Shared Zeek UID identifies the lookup on this connection."
         elif ns <= time and conn["endpoints"].get("destination.ip") in answers:
             matched.append("answers contains " + ("id.resp_h" if zeek else "dest_ip"))
             kind, basis = "dns_answer", "Lookup preceded or coincided with a flow to a returned address."
-        yield {"to": conn["evidence_id"], "kind": kind, "matched": matched, "missing": [],
-               "delta_ns": time - ns, "basis": basis}
+        yield {
+            "to": conn["evidence_id"],
+            "kind": kind,
+            "matched": matched,
+            "missing": [],
+            "delta_ns": time - ns,
+            "basis": basis,
+        }
 
 
 def network_evidence(alert, window, sources, rows):
@@ -88,7 +130,7 @@ def network_evidence(alert, window, sources, rows):
     radius = window["minutes_each_side"] * 60 * NS
     evidence, pivots = [], defaultdict(list)
     seen = set()
-    sample = alert["fields"]["sample"]
+    alert["fields"]["sample"]
     for name in ("zeek_conn", "suricata", "zeek_dns"):
         state = sources[name]
         # DNS's responder is usually a resolver. Search by observed client independently.
@@ -126,6 +168,9 @@ def network_evidence(alert, window, sources, rows):
                 if client:
                     pivots[client].append((ns, record))
         if state["state"] == "ok" and not state["records"]:
-            warning(state, "No records returned." if state["origin"] == "opensearch" else "Input is empty.",
-                    "empty")
+            warning(
+                state,
+                "No records returned." if state["origin"] == "opensearch" else "Input is empty.",
+                "empty",
+            )
     return evidence
