@@ -1,0 +1,33 @@
+{
+  "_index": "alerts-2026.11.01",
+  "_id": "demo-001",
+  "_source": {
+    "@timestamp": "2026-11-01T14:23:05Z",
+    "rule": {
+      "id": "7d9e3b2a-4c1f-4e8a-9b2d-3c4e5f6a7b8c",
+      "title": "Synthetic outbound TLS observation",
+      "level": "high",
+      "description": "Synthetic demo rule observing an outbound TLS connection to an external test-net endpoint.",
+      "mitre": []
+    },
+    "alert": {
+      "count": 1,
+      "group_key": "192.0.2.15,198.51.100.42,443",
+      "fingerprint": "f1e2d3c4b5a69788796a5b4c3d2e1f00112233445566778899aabbccddeeff00",
+      "sample": {
+        "@timestamp": "2026-11-01T14:22:10Z",
+        "source": {
+          "ip": "192.0.2.15",
+          "port": 54321
+        },
+        "destination": {
+          "ip": "198.51.100.42",
+          "port": 443
+        },
+        "network": {
+          "transport": "tcp"
+        }
+      }
+    }
+  }
+}

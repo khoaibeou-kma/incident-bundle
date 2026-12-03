@@ -1,0 +1,43 @@
+[
+  {
+    "ioc": "example.com",
+    "type": "domain",
+    "line": 1,
+    "verdict": "SUSPICIOUS",
+    "mode": "demo",
+    "virustotal": {
+      "status": "ok",
+      "message": null,
+      "data": {
+        "malicious": 0,
+        "suspicious": 1,
+        "harmless": 65,
+        "reputation": 0
+      }
+    },
+    "abuseipdb": {
+      "status": "not_applicable",
+      "message": null,
+      "data": {}
+    },
+    "note": null
+  },
+  {
+    "ioc": null,
+    "type": "IPv4",
+    "line": 2,
+    "verdict": "UNKNOWN",
+    "mode": "demo",
+    "virustotal": {
+      "status": "skipped",
+      "message": null,
+      "data": {}
+    },
+    "abuseipdb": {
+      "status": "skipped",
+      "message": null,
+      "data": {}
+    },
+    "note": null
+  }
+]

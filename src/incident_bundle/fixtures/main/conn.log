@@ -1,0 +1,3 @@
+{"ts":1793542200.125,"uid":"CM4k2x9pQ1vL8nR3aB","id.orig_h":"192.0.2.15","id.orig_p":54321,"id.resp_h":"198.51.100.42","id.resp_p":443,"proto":"tcp","service":"ssl","duration":1.15,"orig_bytes":512,"resp_bytes":2048,"conn_state":"SF"}
+{"ts":1793542930.250,"uid":"CH7m5w2sT9yK4jP6dF","id.orig_h":"192.0.2.15","id.orig_p":54321,"id.resp_h":"198.51.100.42","id.resp_p":443,"proto":"tcp","service":"ssl","duration":1.82,"orig_bytes":640,"resp_bytes":4096,"conn_state":"SF"}
+{"ts":1793542965.750,"uid":"CN8q3z6uV2xM7gW1hJ","id.orig_h":"192.0.2.15","id.orig_p":54321,"id.resp_h":"198.51.100.99","id.resp_p":443,"proto":"tcp","service":"ssl","duration":0.95,"orig_bytes":384,"resp_bytes":1536,"conn_state":"SF"}

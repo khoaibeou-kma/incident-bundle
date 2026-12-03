@@ -1,0 +1,1 @@
+{"timestamp":"2026-11-01T14:22:10.500000+0000","flow_id":1092837465,"event_type":"alert","src_ip":"192.0.2.15","src_port":54321,"dest_ip":"198.51.100.42","dest_port":443,"proto":"TCP","alert":{"action":"allowed","gid":1,"signature_id":9000001,"rev":1,"signature":"SYNTHETIC Outbound TLS Observation","category":"Misc activity","severity":2}}
