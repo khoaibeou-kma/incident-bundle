@@ -96,16 +96,26 @@ def export_fields(row):
     ):
         raise ValueError("invalid mode or verdict")
     providers = {}
+    scores = {}
+    allowed = {
+        "virustotal": ("malicious", "suspicious", "harmless", "reputation"),
+        "abuseipdb": ("abuseConfidenceScore", "totalReports"),
+    }
     for name in PROVIDERS:
         provider = row.get(name)
         if not isinstance(provider, dict) or not isinstance(provider.get("status"), str):
             raise ValueError(f"missing {name}.status")
         providers[name] = provider["status"]
+        data = provider.get("data", {})
+        if not isinstance(data, dict):
+            raise ValueError(f"{name}.data must be an object")
+        scores[name] = {k: data[k] for k in allowed[name] if type(data.get(k)) is int}
     return {
         "mode": row["mode"],
         "verdict": row["verdict"],
         "verdict_source": "ioc-enricher",
         "providers": providers,
+        "provider_data": scores,
         "provider_errors": [k for k, v in providers.items() if v in FAILURES],
     }
 

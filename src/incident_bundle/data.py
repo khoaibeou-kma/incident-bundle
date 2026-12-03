@@ -21,7 +21,6 @@ EXTRA = {
     "suricata": ("event_type", "flow_id", "alert.signature_id", "alert.signature"),
 }
 SAMPLE = (
-    *ROLES,
     "event.action",
     "event.dataset",
     "event.outcome",
@@ -47,8 +46,11 @@ def pick(doc, keys, lists=()):
     result = {}
     for key in keys:
         value = field(doc, key)
-        if key in lists and isinstance(value, list):
-            result[key] = [item for item in value if isinstance(item, str)]
+        if key in lists:
+            if value is not None and not isinstance(value, list):
+                raise ValueError(f"{key} must be an array")
+            if value is not None:
+                result[key] = [item for item in value if isinstance(item, str)]
         elif type(value) in (str, int):
             result[key] = value
     return result
@@ -89,7 +91,7 @@ def stamp(value):
 
 def utc(ns):
     seconds, fraction = divmod(ns, NS)
-    dt = (EPOCH + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%S")
+    dt = (EPOCH + timedelta(seconds=seconds)).replace(tzinfo=None).isoformat(timespec="seconds")
     return dt + ("." + f"{fraction:09}".rstrip("0") if fraction else "") + "Z"
 
 

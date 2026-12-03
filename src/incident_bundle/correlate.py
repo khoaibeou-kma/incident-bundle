@@ -23,12 +23,9 @@ from .data import (
 
 def event(doc, ref, source):
     mapping = EVE if source == "suricata" else ZEEK
+    native_time = "timestamp" if source == "suricata" else "ts"
     time_key = next(
-        (
-            key
-            for key in ("@timestamp", "timestamp" if source == "suricata" else "ts")
-            if doc.get(key) is not None
-        ),
+        (key for key in ("@timestamp", native_time) if doc.get(key) is not None),
         None,
     )
     if time_key is None:
@@ -56,7 +53,8 @@ def event(doc, ref, source):
         "evidence_id": evidence_id,
         "event_type": kind,
         "fields": fields,
-        "timestamp_original": str(raw),
+        "timestamp_original": str(doc[native_time]) if doc.get(native_time) is not None else str(raw),
+        "timestamp_original_field": native_time if doc.get(native_time) is not None else time_key,
         "timestamp_field": time_key,
         "timestamp_utc": utc(ns),
         "ref": ref,
@@ -109,9 +107,14 @@ def dns_links(record, ns, pivots, radius):
             "dns_client_time",
             "Client and time only. Check whether this lookup served the flow.",
         )
-        if zeek and fields.get("uid") and fields["uid"] == conn["fields"].get("uid"):
+        shared_uid = zeek and fields.get("uid") and fields["uid"] == conn["fields"].get("uid")
+        if shared_uid and all(
+            conn["endpoints"].get(key, value) == value for key, value in record["endpoints"].items()
+        ):
             matched.append("uid = uid")
             kind, basis = "dns_uid", "Shared Zeek UID identifies the lookup on this connection."
+        elif shared_uid:
+            basis = "Client and time agree. The repeated UID conflicts with the observed flow tuple."
         elif ns <= time and conn["endpoints"].get("destination.ip") in answers:
             matched.append("answers contains " + ("id.resp_h" if zeek else "dest_ip"))
             kind, basis = "dns_answer", "Lookup preceded or coincided with a flow to a returned address."
@@ -130,7 +133,6 @@ def network_evidence(alert, window, sources, rows):
     radius = window["minutes_each_side"] * 60 * NS
     evidence, pivots = [], defaultdict(list)
     seen = set()
-    alert["fields"]["sample"]
     for name in ("zeek_conn", "suricata", "zeek_dns"):
         state = sources[name]
         # DNS's responder is usually a resolver. Search by observed client independently.
