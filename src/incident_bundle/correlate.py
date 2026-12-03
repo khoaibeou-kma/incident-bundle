@@ -102,7 +102,7 @@ def dns_links(record, ns, pivots, radius):
         if abs(ns - time) > radius:
             continue
         zeek = conn["source"] == "zeek_conn"
-        matched = ["id.orig_h = " + ("id.orig_h" if zeek else "src_ip")]
+        matched = ["zeek_dns.id.orig_h = " + ("zeek_conn.id.orig_h" if zeek else "suricata.src_ip")]
         kind, basis = (
             "dns_client_time",
             "Client and time only. Check whether this lookup served the flow.",
@@ -111,12 +111,14 @@ def dns_links(record, ns, pivots, radius):
         if shared_uid and all(
             conn["endpoints"].get(key, value) == value for key, value in record["endpoints"].items()
         ):
-            matched.append("uid = uid")
+            matched.append("zeek_dns.uid = zeek_conn.uid")
             kind, basis = "dns_uid", "Shared Zeek UID identifies the lookup on this connection."
         elif shared_uid:
             basis = "Client and time agree. The repeated UID conflicts with the observed flow tuple."
         elif ns <= time and conn["endpoints"].get("destination.ip") in answers:
-            matched.append("answers contains " + ("id.resp_h" if zeek else "dest_ip"))
+            matched.append(
+                "zeek_dns.answers contains " + ("zeek_conn.id.resp_h" if zeek else "suricata.dest_ip")
+            )
             kind, basis = "dns_answer", "Lookup preceded or coincided with a flow to a returned address."
         yield {
             "to": conn["evidence_id"],

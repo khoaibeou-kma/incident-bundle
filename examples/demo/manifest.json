@@ -1,0 +1,21 @@
+{
+  "files": {
+    "case.json": {
+      "sha256": "80389dbfd2100cd06e8ebe7baa7db73b1dd9a2b604d5c4bdf96aa7deebe20974",
+      "size": 5199
+    },
+    "evidence.jsonl": {
+      "sha256": "3663c4d1215bb940a0d1e7754f873b8564c426f95ee591522a1ba74d1a93e5d0",
+      "size": 4874
+    },
+    "summary.md": {
+      "sha256": "9d017093d9a70757550ee3bb494aa4bc368d906d2d22b90acbc27a9da703625c",
+      "size": 3288
+    },
+    "timeline.csv": {
+      "sha256": "444772592c3ea54b748b6f78be12902454a331035c2a42f781f572a7bea8c5e6",
+      "size": 934
+    }
+  },
+  "schema_version": "1.0"
+}

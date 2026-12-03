@@ -12,8 +12,8 @@
     },
     "alert": {
       "count": 1,
-      "group_key": "192.0.2.15,198.51.100.42,443",
-      "fingerprint": "f1e2d3c4b5a69788796a5b4c3d2e1f00112233445566778899aabbccddeeff00",
+      "group_key": "demo-network-event-001",
+      "fingerprint": "cf8287e250cde2e39ead84899e8bb9be117c62cfd469faf7038285bf5385b399",
       "sample": {
         "@timestamp": "2026-11-01T14:22:10Z",
         "source": {

@@ -20,7 +20,7 @@ VERSION = "1.0"
 
 def md(value):
     plain = " ".join(str(value).split())
-    return re.sub(r"([\\\x60*_\[\]#|~])", r"\\\1", html.escape(plain))
+    return re.sub(r"([\\\x60*_\[\]#|~])", r"\\\1", html.escape(plain, quote=False))
 
 
 def cell(value):
@@ -72,7 +72,7 @@ def summary(case, evidence):
             continue
         fields = rec["fields"]
         details = ", ".join(
-            f"{k}={v}"
+            f"{k}={', '.join(v) if isinstance(v, list) else v}"
             for k, v in fields.items()
             if k in ("uid", "query", "answers", "flow_id", "alert.signature_id", "alert.signature")
         )

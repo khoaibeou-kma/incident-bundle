@@ -1,4 +1,4 @@
-# incident-bundle
+# Incident Bundle CLI
 
 When a SIEM alert fires, analysts need to know what network flows, DNS lookups, IDS signatures, and threat-intel verdicts fall within its time window. `incident-bundle` correlates SIEM alerts with Zeek, Suricata, and IOC enrichment records into one deterministic, verifiable five-file evidence package. See [examples/demo/summary.md](examples/demo/summary.md) for a sample report.
 
@@ -8,56 +8,79 @@ flowchart LR
     Zeek["Zeek JSONL (conn.log, dns.log)"] --> Build
     EVE["Suricata EVE (eve.json)"] --> Build
     IOC["IOC Report (iocs.json)"] --> Build
-    Build --> Bundle["5-File Bundle + summary.md"]
+    Build --> Bundle["Case, evidence, timeline, summary and manifest"]
     Bundle --> Verify["incident-bundle verify"]
 ```
 
 ## Installation
 
-Requires Python 3.11+ with zero runtime dependencies. Install from the repository root inside a virtual environment:
+Use Python 3.11 or newer. The installed CLI uses only the standard library. Run the installation commands from the directory containing pyproject.toml.
 
-- **Linux / macOS:** `python3 -m venv .venv && . .venv/bin/activate && pip install .`
-- **Windows PowerShell:** `python -m venv .venv; .\.venv\Scripts\Activate.ps1; pip install .`
+**Windows PowerShell**
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install .
+$env:Path = (Resolve-Path .\.venv\Scripts).Path + ';' + $env:Path
+```
+
+**Linux or WSL**
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+```
 
 ## Quickstart (Demo & Fixture Builds)
 
-Run the offline demo on packaged synthetic fixtures and verify bundle integrity:
+Run the installed demo in any directory. Choose a new output path for each build.
 
 ```text
 incident-bundle demo --out demo-output
 incident-bundle verify demo-output
 ```
 
-Run single-line file builds and verify both the main outbound-TLS and SSH fixtures:
+From the repository root, use the same file-mode commands in PowerShell or a Linux shell.
 
 ```text
-incident-bundle build --alert src/incident_bundle/fixtures/main/alert.json --conn src/incident_bundle/fixtures/main/conn.log --dns src/incident_bundle/fixtures/main/dns.log --eve src/incident_bundle/fixtures/main/eve.json --iocs src/incident_bundle/fixtures/main/iocs.json --out main-output
+incident-bundle build --alert src/incident_bundle/fixtures/main/alert.json --zeek-conn src/incident_bundle/fixtures/main/conn.log --zeek-dns src/incident_bundle/fixtures/main/dns.log --suricata src/incident_bundle/fixtures/main/eve.json --ioc-report src/incident_bundle/fixtures/main/iocs.json --out main-output
 incident-bundle verify main-output
-incident-bundle build --alert src/incident_bundle/fixtures/ssh/alert.json --conn src/incident_bundle/fixtures/ssh/conn.log --out ssh-output
+incident-bundle build --alert src/incident_bundle/fixtures/ssh/alert.json --zeek-conn src/incident_bundle/fixtures/ssh/conn.log --out ssh-output
 incident-bundle verify ssh-output
 ```
 
+In the main case, a DNS answer for `example.com` precedes the TLS connection by 30.125 seconds. The connection and EVE alert agree on both endpoints, ports and TCP. One other connection falls outside the window and another reaches a different destination. The domain verdict is simulated. Follow the evidence IDs into the JSONL ledger and check the original line numbers.
+
+The SSH case represents 11 failed logins. Its sample supplies only a source IP and port. The Zeek flow is a candidate and the case records the missing destination and IOC report.
+
 ## Live Lab Mode & Input Exports
 
-Live queries default to `--siem-url https://127.0.0.1:9200` and `--nsm-url http://127.0.0.1:9210`, `--timeout 10`, `--limit 500` per stream, and `--window-minutes 5` (or `--window-minutes 15` for a longer lookback). Export dedicated read-only accounts via `SIEM_USERNAME`, `SIEM_PASSWORD`, `NSM_USERNAME`, and `NSM_PASSWORD` rather than privileged credentials, replacing `doc-ID` with the target hit ID:
+Use a read-only SIEM account with `SIEM_USERNAME` and `SIEM_PASSWORD` in the process environment. Set `NSM_USERNAME` and `NSM_PASSWORD` independently if the NSM cluster requires authentication. The CLI verifies TLS with the system trust store or a PEM supplied via `--siem-ca` or `SIEM_CA`.
+
+The default endpoints are `https://127.0.0.1:9200` for SIEM and `http://127.0.0.1:9210` for NSM. Substitute the alert's concrete index, document ID and trusted CA path below. Searches default to 500 hits per stream and a 10-second timeout. Increase the five-minute radius with `--window-minutes 15` for a longer detector lookback. Review totals, truncation and shard warnings in case.json.
 
 ```text
 incident-bundle build --alert-index alerts-2026.11.01 --alert-id doc-ID --siem-ca /path/to/ca.crt --timeout 10 --limit 500 --window-minutes 5 --out live-output
 ```
 
-When the lab is unavailable, export local files and run file mode instead:
+For a stopped lab or pending CA setup, build from saved UTF-8 exports.
 
 - **Alert:** Full OpenSearch hit (`_index`, `_id`, `_source`) or raw `_source` JSON containing an `alert.sample` object.
 - **Network logs:** JSON Lines (NDJSON) exports for Zeek `conn.log`, Zeek `dns.log`, and Suricata `eve.json` (no TSV headers).
 - **IOCs:** JSON array exported with `ioc-enricher --demo --json iocs.json` (or live `ioc-enricher`).
 
-## Bundle Guarantees
+## Reading a case
 
-- **Five files:** Each build writes `summary.md` alongside machine-readable evidence, timeline/IOC outputs, and a verification manifest checked by `verify`.
-- **Source refs:** Every row carries origin provenance (SIEM index and document ID, or log stream, line number, and UID/flow ID) for auditability.
-- **Row outcomes:** Input records are tagged by correlation outcome (matched, outside window, mismatched tuple/destination, or skipped) so exclusions stay transparent.
-- **Redaction:** Credentials, tokens, and authorization headers are redacted before files are written to disk.
-- **Demo mode:** `demo` runs completely offline against synthetic RFC 5737 test-net and `example.com` fixtures.
+| File | Analyst use |
+| --- | --- |
+| summary.md | Review observations, uncertain links, coverage and follow-up questions. |
+| timeline.csv | Sort timed observations in UTC. Each row retains the original timestamp and an evidence ID. |
+| evidence.jsonl | Resolve evidence IDs to a file and physical line or to an OpenSearch index and document ID. |
+| case.json | Inspect the anchor, window, per-source counts, rejection reasons and typed IOC links. |
+| manifest.json | Verify the byte length and SHA-256 of the four payloads. |
+
+The bundle copies allowlisted fields. The IOC export's verdict, mode and provider statuses stay attached to their source row. Withheld values stay unassigned. Review the source records before acting on a reputation verdict.
 
 ## Documentation
 

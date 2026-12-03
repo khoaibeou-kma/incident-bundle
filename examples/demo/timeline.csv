@@ -1,0 +1,5 @@
+timestamp_utc,timestamp_original,source,event_type,matched_fields,evidence_id
+2026-11-01T14:21:40.125Z,1793542900.125,zeek_dns,zeek.dns,"zeek_dns.answers contains zeek_conn.id.resp_h, zeek_dns.id.orig_h = zeek_conn.id.orig_h",zeek_dns-32287035097f2be9d9db
+2026-11-01T14:22:10Z,2026-11-01T14:22:10Z,alert,siem.sample,,siem-d5f294e9842e365d7a2ec8fa
+2026-11-01T14:22:10.25Z,1793542930.250,zeek_conn,zeek.conn,"alert.sample.destination.ip = id.resp_h, alert.sample.destination.port = id.resp_p, alert.sample.network.transport = proto, alert.sample.source.ip = id.orig_h, alert.sample.source.port = id.orig_p",zeek_conn-083406639b51b54e00fe
+2026-11-01T14:22:10.5Z,2026-11-01T14:22:10.500000+0000,suricata,alert,"alert.sample.destination.ip = dest_ip, alert.sample.destination.port = dest_port, alert.sample.network.transport = proto, alert.sample.source.ip = src_ip, alert.sample.source.port = src_port",suricata-fcf5b9c4f9f2ee93d438

@@ -33,3 +33,15 @@ UTC times support nanoseconds. The representative sample is the preferred anchor
 ## Acceptance
 
 Fresh install on Windows and Linux. Run the installed offline demo, file build and verify. Repeating identical input must produce identical bytes. Verify must fail after a file changes or disappears. Malformed optional rows retain their line numbers. Fatal alerts and existing destinations must leave no partial output. Tests must cover raw and indexed formats, fractional UTC boundaries, direction, DNS, IOC handling, incomplete OpenSearch replies, authentication and transport failures. Commit only synthetic inputs and the selected demo in `examples/demo/`. Include tested commands, changed paths and remaining issues in the fixture contributor's handoff.
+
+## Recorded AGY handoff
+
+AGY committed eight files in its separate worktree at `efef620` on `agy/fixtures-docs`.
+
+- `README.md`
+- `src/incident_bundle/fixtures/main/` — alert.json, conn.log, dns.log, eve.json and iocs.json
+- `src/incident_bundle/fixtures/ssh/` — alert.json and conn.log
+
+AGY's local validation helper checked the current branch, created a fresh Windows virtual environment, ran `pip install --no-index --find-links <wheelhouse> .`, then ran `demo`, a five-input file build and a two-input SSH build. It ran `verify` on each case, checked the retained counts and the SSH candidate, and committed the eight paths after the checks passed.
+
+An early fixture draft reproduced `alert.sample must be an object`. AGY corrected the SIEM envelope, Zeek JSON Lines format and provider shapes before its commit. During integration Codex corrected the README's file flags, matched the fixture fingerprints to the detector algorithm and generated the selected sample bundle. The reviewed fixture handoff has no open defects.

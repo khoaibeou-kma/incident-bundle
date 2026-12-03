@@ -5,12 +5,12 @@
     "title": "SSH Brute Force - Same Source and User",
     "level": "high",
     "description": "Synthetic demo rule detecting repeated failed SSH authentication attempts for a single user from one source IP.",
-    "mitre": []
+    "mitre": ["attack.t1110.001", "attack.execution"]
   },
   "alert": {
     "count": 11,
     "group_key": "admin,203.0.113.66",
-    "fingerprint": "00ffeeddccbbaa99887766554433221100f1e2d3c4b5a69788796a5b4c3d2e1f",
+    "fingerprint": "96fc136d0c41ef1e0a636bba6c2c3cdd3570a27c1fdd611a552aafa12c45c6b4",
     "sample": {
       "@timestamp": "2026-10-31T10:00:00Z",
       "event": {

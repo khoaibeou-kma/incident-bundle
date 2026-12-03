@@ -1,2 +1,2 @@
 * text=auto eol=lf
-examples/demo/timeline.csv -text
+examples/demo/timeline.csv -text whitespace=cr-at-eol
