@@ -1,0 +1,30 @@
+{
+  "@timestamp": "2026-10-31T10:11:00Z",
+  "rule": {
+    "id": "0b6c544d-1ff7-4784-b60f-6412241f08c4",
+    "title": "SSH Brute Force - Same Source and User",
+    "level": "high",
+    "description": "Synthetic demo rule detecting repeated failed SSH authentication attempts for a single user from one source IP.",
+    "mitre": []
+  },
+  "alert": {
+    "count": 11,
+    "group_key": "admin,203.0.113.66",
+    "fingerprint": "00ffeeddccbbaa99887766554433221100f1e2d3c4b5a69788796a5b4c3d2e1f",
+    "sample": {
+      "@timestamp": "2026-10-31T10:00:00Z",
+      "event": {
+        "action": "ssh_login_failed",
+        "dataset": "linux.auth",
+        "outcome": "failure"
+      },
+      "user": {
+        "name": "admin"
+      },
+      "source": {
+        "ip": "203.0.113.66",
+        "port": 50000
+      }
+    }
+  }
+}
