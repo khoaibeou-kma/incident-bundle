@@ -195,6 +195,40 @@ class CaseTests(unittest.TestCase):
             self.assertIn("fallback", (self.root / str(i) / "summary.md").read_text("utf-8"))
             self.assertIn("missing" if raw is None else "invalid", case["window"]["fallback_reason"])
 
+    def test_destination_only_hits_and_duplicate_indexed_identity(self):
+        doc = {
+            **ALERT,
+            "alert": {
+                **ALERT["alert"],
+                "sample": {
+                    "@timestamp": BASE["@timestamp"],
+                    "source.ip": "",
+                    "destination.ip": "192.0.2.5",
+                },
+            },
+        }
+        hit = {
+            "_index": "zeek-day",
+            "_id": "saved-hit",
+            "_source": {
+                "@timestamp": CONN["ts"],
+                "ts": CONN["ts"],
+                "log_source_file": "/logs/zeek/conn.log",
+                "id": {"orig_h": "2001:db8::1", "resp_h": "192.0.2.5"},
+                "uid": "C1",
+            },
+        }
+        case, records = self.build(
+            alert=doc, zeek_conn=self.file("conn.log", "\n".join([json.dumps(hit)] * 2))
+        )
+        self.assertEqual(case["sources"]["zeek_conn"]["excluded"], {"duplicate source identity": 1})
+        link = case["correlations"][0]
+        self.assertEqual(link["kind"], "candidate")
+        self.assertEqual(link["matched"], ["alert.sample.destination.ip = id.resp_h"])
+        evidence = next(r for r in records if r["source"] == "zeek_conn")
+        self.assertEqual(evidence["ref"]["_id"], "saved-hit")
+        self.assertEqual(evidence["ref"]["line"], 1)
+
     def test_alert_identity_raw_and_hit(self):
         a, _ = self.build("a")
         b, _ = self.build("b", {**ALERT, "@timestamp": "2026-11-06T12:16:00Z"})

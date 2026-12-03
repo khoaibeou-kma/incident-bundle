@@ -16,6 +16,10 @@ Place `alert.json`, `conn.log`, `dns.log`, `eve.json`, `iocs.json` in `src/incid
 
 ## Case format and decisions
 
+The SIEM source has top-level `@timestamp`, `rule` and `alert`. The rule uses `id`, `title`, `level` and `mitre`. The alert contains `count`, `group_key`, `fingerprint` and `sample`. Network endpoints and event time belong inside that sample. A hit wraps this document in `_source`.
+
+Supply one JSON object per physical line in all three network streams. A raw Zeek row uses a numeric `ts`. In each IOC array row, `virustotal` and `abuseipdb` are siblings of `mode` and `verdict`. Each provider has `status`, `message` and a `data` object.
+
 | File | Contents |
 | --- | --- |
 | case.json | schema_version, case_id, alert, window, sources, correlations, indicators, withheld_reports. Per-source counts are records, invalid, selected and excluded by reason. Each exclusion reason retains up to three locators. |
